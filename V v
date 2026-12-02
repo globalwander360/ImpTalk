@@ -1,0 +1,62 @@
+Here is a revised Jira comment with a numerical example to make the problem easier to understand.
+
+Problem Statement
+
+Currently, users can save multiple filters to search events. For example:
+
+* Total events in the database: 100,000
+
+* Number of saved filters per user: 20
+
+* Matching events for each filter: potentially 1,000–50,000.
+
+When a user logs in or reloads the application, the system needs to calculate the matching event count for all 20 saved filters.
+
+For example:
+
+| Filter    | Matching events |
+| --------- | --------------- |
+| Filter 1  | 15,000          |
+| Filter 2  | 8,000           |
+| Filter 3  | 25,000          |
+| Filter 4  | 500             |
+| Filter 5  | 75              |
+| ...       | ...             |
+| Filter 20 | 12,000          |
+
+Calculating exact counts for all 20 filters requires additional database processing.
+
+Unlike fetching a paginated result (e.g. 20 records), `COUNT(*)` needs to determine the total number of matching records. This can increase database workload and application loading time.
+
+Proposed Approaches
+
+1\. Display capped counts (99+)
+
+Since the UI only needs to display counts up to `99+`, we can avoid calculating the exact count when matching records exceed 99.
+
+For example:
+
+| Actual count | Display count |
+| ------------ | ------------- |
+| 25           | 25            |
+| 75           | 75            |
+| 99           | 99            |
+| 100          | 99+           |
+| 5,000        | 99+           |
+| 50,000       | 99+           |
+
+We can use a limited query that retrieves at most 100 matching records and determines whether to display the exact count or `99+`.
+
+2\. Asynchronous count calculation
+
+Load the 20 saved filters first and calculate their counts asynchronously, avoiding blocking the initial application loading.
+
+3\. Cache frequently used counts
+
+Store previously calculated counts and refresh them when relevant event data changes.
+
+Recommendation
+
+Explore approach 1 first, as it directly addresses the requirement and avoids calculating unnecessarily large exact counts. Evaluate the query execution plan and performance impact before implementation.
+
+ Copy Jira comment
