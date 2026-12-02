@@ -1,0 +1,31 @@
+Hi everyone,
+
+\*\*Performance Analysis – Event Count Functionality\*\*
+
+During the analysis and performance validation of the event count functionality, I identified a potential performance concern related to calculating matching event counts for multiple saved filters.
+
+Currently, users can save multiple filter configurations (e.g., 20 different filters), each containing different combinations of approximately 50–60 searchable fields. The application retrieves matching events based on these filters and also displays the total matching event count.
+
+\*\*Current Behaviour:\*\*
+
+- Without the count functionality, the application retrieves only the required paginated event records (e.g., 20 records per page). - With the Show Counter functionality enabled, additional database processing is required to calculate the total number of matching events. - Although event retrieval is paginated, calculating the exact count requires the database to evaluate all records matching the filter conditions. - For example, if a filter matches 50,000 events, the application only needs 20 records for the first page, whereas the count operation needs to determine the total number of matching records. - During performance analysis, we also observed that each tailored queue with Show Counter enabled executes two database queries: one filtered data query (whose result is discarded) and one \`COUNT(ID)\` query against the complete queue filter.
+
+\*\*Performance Impact:\*\*
+
+Currently, the count functionality is restricted to a maximum of 4 tailored queues through the \`customQueueCountLimit\` configuration.
+
+During testing, the limit was temporarily increased to validate the functionality with more than 20 saved queues. The analysis showed that:
+
+- With 20 queues having Show Counter enabled, approximately 40 additional database queries are executed per blotter load or Sync cycle (20 filtered data queries + 20 count queries). - These queries are triggered on every blotter load and Sync operation, including manual sync, auto-refresh and branch changes. - Since the queries operate against the same large branch-scoped \`DPW_EVENT\` filter, the additional processing can increase database workload, query execution time and overall application loading time.
+
+\*\*Observation and Conclusion:\*\*
+
+The primary performance concern is not the existing filtering or paginated event retrieval, but the additional database processing introduced by the Show Counter functionality.
+
+Based on the performance validation, extending the current limit is not recommended for this release. The existing restriction of a maximum of 4 tailored queues with Show Counter enabled will remain unchanged.
+
+The enhancement can be reconsidered in a future release after further performance analysis and validation of the count mechanism.
+
+Please proceed with closing the associated test cases and sub-tasks accordingly.
+
+Regards, \*\*Harish Prasad Semwal\*\*
